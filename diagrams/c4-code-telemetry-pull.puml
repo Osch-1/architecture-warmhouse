@@ -1,0 +1,60 @@
+@startuml
+title Последовательность операций: Получение телеметрии (Pull модель)
+
+actor User
+participant "Web App" as WebApp
+participant "API Gateway" as Gateway
+participant "Telemetry Service" as Telemetry
+database "Telemetry DB" as TelemetryDB
+participant "Device Service" as DeviceService
+participant "Device" as IoTDevice
+participant "Background Worker" as Worker
+
+== Фоновый сбор данных (асинхронно) ==
+
+loop Каждые N минут
+    Worker -> Telemetry: Запуск задачи сбора телеметрии
+    activate Telemetry
+    activate Worker
+    
+    Telemetry -> DeviceService: GET /devices (список устройств)
+    activate DeviceService
+    DeviceService --> Telemetry: List of devices
+    deactivate DeviceService
+    
+    loop Для каждого устройства
+        Telemetry -> IoTDevice: GET /telemetry (HTTP/MQTT)
+        activate IoTDevice
+        IoTDevice --> Telemetry: Current telemetry data
+        deactivate IoTDevice
+        
+        Telemetry -> TelemetryDB: INSERT INTO telemetry_data
+        activate TelemetryDB
+        TelemetryDB --> Telemetry: Data stored
+        deactivate TelemetryDB
+    end
+    
+    deactivate Telemetry
+    deactivate Worker
+end
+
+== Запрос пользователя ==
+
+User -> WebApp: Запрашивает телеметрию
+WebApp -> Gateway: GET /api/v1/telemetry/devices/{deviceId}
+activate Gateway
+Gateway -> Telemetry: GET /telemetry/devices/{deviceId}
+activate Telemetry
+
+Telemetry -> TelemetryDB: SELECT * FROM telemetry_data WHERE device_id = ? ORDER BY timestamp DESC
+activate TelemetryDB
+TelemetryDB --> Telemetry: Telemetry records
+deactivate TelemetryDB
+
+Telemetry --> Gateway: 200 OK {telemetry_data[]}
+deactivate Telemetry
+Gateway --> WebApp: 200 OK
+deactivate Gateway
+WebApp --> User: Телеметрия отображена
+
+@enduml

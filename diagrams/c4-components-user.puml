@@ -1,0 +1,29 @@
+@startuml C4_Components_User
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма компонентов сервиса пользователей
+
+Container_Boundary(user_service, "Сервис пользователей") {
+    Component(api, "REST API", "Gin Framework", "Обработка HTTP запросов")
+    Component(user_handler, "User Handler", "Go", "Обработка бизнес-логики пользователей")
+    Component(user_repository, "User Repository", "Go", "Работа с базой данных пользователей")
+    Component(auth_service, "Authentication Service", "Go", "Аутентификация пользователей")
+    Component(authorization_service, "Authorization Service", "Go", "Авторизация и управление правами доступа")
+    Component(password_service, "Password Service", "Go", "Хеширование и проверка паролей")
+}
+
+ContainerDb(user_db, "База данных пользователей", "PostgreSQL")
+
+Rel(api, user_handler, "Использует")
+Rel(user_handler, user_repository, "Использует")
+Rel(user_handler, auth_service, "Использует")
+Rel(user_handler, authorization_service, "Использует")
+Rel(user_handler, password_service, "Использует")
+Rel(user_repository, user_db, "Читает и записывает", "SQL")
+Rel(auth_service, user_repository, "Использует")
+Rel(authorization_service, user_repository, "Использует")
+Rel(password_service, user_repository, "Использует")
+
+@enduml

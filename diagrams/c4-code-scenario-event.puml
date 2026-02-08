@@ -1,0 +1,47 @@
+@startuml
+title Последовательность операций: Событие между сервисом сценариев и сервисом устройств
+
+participant "Device" as IoTDevice
+participant "Device Service" as DeviceService
+participant "Message Queue" as Queue
+participant "Scenario Service" as Scenario
+participant "Device Service" as DeviceService2
+
+IoTDevice -> DeviceService: Отправляет событие (изменение состояния)
+activate DeviceService
+
+DeviceService -> DeviceService: Обработка события
+DeviceService -> Queue: Publish event: device.state.changed
+activate Queue
+
+Queue -> Scenario: Event notification
+activate Scenario
+
+Scenario -> Scenario: Проверка активных сценариев
+Scenario -> Scenario: Поиск сценариев с триггером на это событие
+
+alt Найден активный сценарий
+    Scenario -> Scenario: Выполнение действий сценария
+    
+    loop Для каждого действия
+        Scenario -> DeviceService2: POST /devices/{id}/command
+        activate DeviceService2
+        DeviceService2 -> DeviceService2: Валидация команды
+        DeviceService2 -> IoTDevice: Send command
+        activate IoTDevice
+        IoTDevice --> DeviceService2: Command ACK
+        deactivate IoTDevice
+        DeviceService2 --> Scenario: Command sent
+        deactivate DeviceService2
+    end
+    
+    Scenario -> Queue: Publish event: scenario.executed
+    activate Queue
+    deactivate Queue
+end
+
+deactivate Scenario
+deactivate Queue
+deactivate DeviceService
+
+@enduml

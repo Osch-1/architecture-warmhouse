@@ -1,0 +1,45 @@
+@startuml
+title Последовательность операций: Включение отопления
+
+actor User
+participant "Web App" as WebApp
+participant "API Gateway" as Gateway
+participant "Heating Service" as Heating
+participant "Device Service" as Device
+participant "Device" as IoTDevice
+participant "Message Queue" as Queue
+participant "Telemetry Service" as Telemetry
+
+User -> WebApp: Включает отопление
+WebApp -> Gateway: POST /api/v1/heating/on
+Gateway -> Heating: POST /heating/on
+activate Heating
+
+Heating -> Device: GET /devices/{id}
+activate Device
+Device --> Heating: Device info
+deactivate Device
+
+Heating -> Device: POST /devices/{id}/command
+activate Device
+Device -> IoTDevice: Send command (MQTT/HTTP)
+activate IoTDevice
+IoTDevice --> Device: Command ACK
+deactivate IoTDevice
+Device --> Heating: Command sent
+deactivate Device
+
+Heating -> Queue: Publish event: heating.on
+activate Queue
+Queue -> Telemetry: Event notification
+activate Telemetry
+Telemetry -> Telemetry: Store telemetry data
+deactivate Telemetry
+deactivate Queue
+
+Heating --> Gateway: 200 OK
+deactivate Heating
+Gateway --> WebApp: 200 OK
+WebApp --> User: Отопление включено
+
+@enduml

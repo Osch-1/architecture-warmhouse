@@ -1,0 +1,33 @@
+@startuml C4_Components_Scenario
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма компонентов сервиса сценариев
+
+Container_Boundary(scenario_service, "Сервис сценариев") {
+    Component(api, "REST API", "Gin Framework", "Обработка HTTP запросов")
+    Component(scenario_handler, "Scenario Handler", "Go", "Обработка бизнес-логики сценариев")
+    Component(scenario_repository, "Scenario Repository", "Go", "Работа с базой данных сценариев")
+    Component(event_subscriber, "Event Subscriber", "Go", "Подписка на события устройств из очереди")
+    Component(scenario_executor, "Scenario Executor", "Go", "Выполнение сценариев при срабатывании триггеров")
+    Component(trigger_evaluator, "Trigger Evaluator", "Go", "Оценка условий триггеров")
+    Component(device_client, "Device Service Client", "Go", "Клиент для отправки команд устройствам")
+}
+
+ContainerDb(scenario_db, "База данных сценариев", "PostgreSQL")
+ContainerQueue(message_queue, "Очередь сообщений", "RabbitMQ")
+System_Ext(device_service, "Сервис управления устройствами", "Микросервис")
+
+Rel(api, scenario_handler, "Использует")
+Rel(scenario_handler, scenario_repository, "Использует")
+Rel(scenario_handler, scenario_executor, "Использует")
+Rel(scenario_repository, scenario_db, "Читает и записывает", "SQL")
+Rel(event_subscriber, message_queue, "Подписывается на события", "AMQP")
+Rel(event_subscriber, scenario_executor, "Передает события")
+Rel(scenario_executor, trigger_evaluator, "Использует")
+Rel(scenario_executor, device_client, "Использует")
+Rel(trigger_evaluator, scenario_repository, "Использует")
+Rel(device_client, device_service, "Вызывает API", "HTTP/gRPC")
+
+@enduml
