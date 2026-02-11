@@ -1,10 +1,29 @@
-version: '3.8'
-
 # Примечание: В реальной микросервисной архитектуре каждый сервис находился бы в отдельном репозитории,
 # имел бы свое хранилище (БД), свой CI/CD pipeline и развертывался бы независимо.
 # Здесь все собрано вместе для упрощения локальной разработки и демонстрации.
 
 services:
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: smarthome-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: smarthome
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./smart_home/init.sql:/docker-entrypoint-initdb.d/init.sql
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   temperature-api:
     build:
@@ -16,6 +35,35 @@ services:
     restart: unless-stopped
     networks:
       - smarthome-network
+
+  smart_home:
+    build:
+      context: ./smart_home
+      dockerfile: Dockerfile
+    container_name: smart_home
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/smarthome?sslmode=disable
+      TEMPERATURE_API_URL: http://temperature-api:8081
+      PORT: :8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temperature-api:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  postgres_data:
 
 networks:
   smarthome-network:

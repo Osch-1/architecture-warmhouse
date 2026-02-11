@@ -1,0 +1,93 @@
+@startuml
+title Структура кода: Сервис управления устройствами
+
+class DeviceHandler {
+    - deviceRepo: DeviceRepository
+    - deviceManager: DeviceManager
+    - protocolAdapter: ProtocolAdapter
+    - eventPublisher: EventPublisher
+    + RegisterDevice(deviceData: DeviceCreate): Device
+    + GetDevice(id: int): Device
+    + UpdateDevice(id: int, deviceData: DeviceUpdate): Device
+    + DeleteDevice(id: int): error
+    + SendCommand(deviceID: int, command: Command): error
+    + ValidateDeviceData(deviceData: DeviceCreate): error
+}
+
+class DeviceRepository {
+    - db: *sql.DB
+    + Create(device: Device): Device
+    + Get(id: int): Device
+    + Update(id: int, device: Device): Device
+    + Delete(id: int): error
+}
+
+class DeviceManager {
+    - deviceRepo: DeviceRepository
+    + ValidateDevice(device: Device): error
+    + UpdateDeviceState(deviceID: int, state: DeviceState): error
+}
+
+class ProtocolAdapter {
+    + SendCommand(device: Device, command: Command): error
+    + ReceiveTelemetry(device: Device): TelemetryData
+    + Connect(device: Device): error
+}
+
+class EventPublisher {
+    - queue: MessageQueue
+    + PublishDeviceRegistered(device: Device): error
+    + PublishDeviceStateChanged(deviceID: int, state: DeviceState): error
+}
+
+class Device {
+    + ID: int
+    + SerialNumber: string
+    + Type: DeviceType
+    + State: DeviceState
+    + Protocol: string
+    + CreatedAt: time.Time
+}
+
+class DeviceCreate {
+    + SerialNumber: string
+    + TypeID: int
+    + Location: string
+}
+
+class DeviceUpdate {
+    + SerialNumber: string
+    + Location: string
+    + State: DeviceState
+}
+
+class DeviceType {
+    + ID: int
+    + Name: string
+    + Protocol: string
+}
+
+class DeviceState {
+    + Status: string
+    + LastSeen: time.Time
+}
+
+class Command {
+    + Type: string
+    + Parameters: map[string]interface{}
+}
+
+DeviceHandler --> DeviceRepository : uses
+DeviceHandler --> DeviceManager : uses
+DeviceHandler --> ProtocolAdapter : uses
+DeviceHandler --> EventPublisher : uses
+DeviceHandler ..> DeviceCreate : uses
+DeviceHandler ..> DeviceUpdate : uses
+DeviceHandler ..> Command : uses
+DeviceRepository --> Device : manages
+DeviceManager --> DeviceRepository : uses
+DeviceManager ..> DeviceState : uses
+ProtocolAdapter ..> Command : uses
+EventPublisher --> Device : publishes events
+
+@enduml

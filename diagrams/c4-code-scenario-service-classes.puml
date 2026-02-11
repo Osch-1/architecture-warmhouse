@@ -1,0 +1,136 @@
+@startuml
+title Структура кода: Сервис сценариев
+
+class ScenarioHandler {
+    - scenarioRepo: ScenarioRepository
+    - scenarioExecutor: ScenarioExecutor
+    + CreateScenario(scenario: ScenarioCreate): Scenario
+    + GetScenario(id: int): Scenario
+    + UpdateScenario(id: int, scenario: ScenarioUpdate): Scenario
+    + DeleteScenario(id: int): error
+    + ActivateScenario(id: int): error
+    + DeactivateScenario(id: int): error
+}
+
+class ScenarioRepository {
+    - db: *sql.DB
+    + Create(scenario: Scenario): Scenario
+    + Get(id: int): Scenario
+    + Update(id: int, scenario: Scenario): Scenario
+    + Delete(id: int): error
+}
+
+class EventSubscriber {
+    - queue: MessageQueue
+    - scenarioExecutor: ScenarioExecutor
+    + Subscribe(): error
+    + HandleDeviceStateChanged(event: DeviceStateChangedEvent): error
+    + Stop(): error
+}
+
+class ScenarioExecutor {
+    - scenarioRepo: ScenarioRepository
+    - triggerEvaluator: TriggerEvaluator
+    - deviceClient: DeviceServiceClient
+    - eventPublisher: EventPublisher
+    + ExecuteScenario(scenarioID: int, triggerEvent: Event): error
+    + ExecuteAction(action: ScenarioAction): error
+    + PublishScenarioExecuted(scenarioID: int): error
+}
+
+class TriggerEvaluator {
+    - scenarioRepo: ScenarioRepository
+    + EvaluateTrigger(scenario: Scenario, event: Event): bool
+    + MatchTrigger(triggerConfig: map, event: Event): bool
+}
+
+class DeviceServiceClient {
+    - apiURL: string
+    + SendCommand(deviceID: int, command: Command): error
+    + GetDevice(id: int): Device
+    + ValidateCommand(deviceID: int, command: Command): error
+}
+
+class EventPublisher {
+    - queue: MessageQueue
+    + PublishScenarioExecuted(scenarioID: int): error
+}
+
+class Scenario {
+    + ID: int
+    + UserID: int
+    + Name: string
+    + IsActive: bool
+    + TriggerType: string
+    + TriggerConfig: map[string]interface{}
+    + Actions: []ScenarioAction
+}
+
+class ScenarioAction {
+    + ID: int
+    + ScenarioID: int
+    + DeviceID: int
+    + ActionType: string
+    + ActionConfig: map[string]interface{}
+    + Order: int
+}
+
+class ScenarioCreate {
+    + UserID: int
+    + Name: string
+    + TriggerType: string
+    + TriggerConfig: map[string]interface{}
+    + Actions: []ScenarioAction
+}
+
+class ScenarioUpdate {
+    + Name: string
+    + IsActive: bool
+    + TriggerConfig: map[string]interface{}
+    + Actions: []ScenarioAction
+}
+
+class Event {
+    + Type: string
+    + DeviceID: int
+    + Data: map[string]interface{}
+    + Timestamp: time.Time
+}
+
+class DeviceStateChangedEvent {
+    + DeviceID: int
+    + OldState: string
+    + NewState: string
+    + Timestamp: time.Time
+}
+
+class Command {
+    + Type: string
+    + Parameters: map[string]interface{}
+}
+
+class Device {
+    + ID: int
+    + SerialNumber: string
+}
+
+ScenarioHandler --> ScenarioRepository : uses
+ScenarioHandler --> ScenarioExecutor : uses
+ScenarioHandler ..> ScenarioCreate : uses
+ScenarioHandler ..> ScenarioUpdate : uses
+EventSubscriber --> ScenarioExecutor : uses
+EventSubscriber ..> DeviceStateChangedEvent : processes
+ScenarioExecutor --> TriggerEvaluator : uses
+ScenarioExecutor --> DeviceServiceClient : uses
+ScenarioExecutor --> EventPublisher : uses
+ScenarioExecutor ..> Event : uses
+ScenarioExecutor --> ScenarioAction : executes
+TriggerEvaluator --> ScenarioRepository : uses
+TriggerEvaluator ..> Event : uses
+DeviceServiceClient ..> Command : uses
+DeviceServiceClient ..> Device : returns
+ScenarioRepository --> Scenario : manages
+Scenario --> ScenarioAction : contains
+EventPublisher --> Scenario : publishes events
+
+@enduml

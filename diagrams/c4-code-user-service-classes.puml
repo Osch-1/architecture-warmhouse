@@ -1,0 +1,70 @@
+@startuml
+title Структура кода: Сервис пользователей
+
+class UserHandler {
+    - userRepo: UserRepository
+    - passwordService: PasswordService
+    - authService: AuthService
+    - authorizationService: AuthorizationService
+    + CreateUser(userData: UserCreate): User
+    + GetUser(id: int): User
+    + UpdateUser(id: int, userData: UserUpdate): User
+    + DeleteUser(id: int): error
+    + ValidateUserData(userData: UserCreate): error
+}
+
+class UserRepository {
+    - db: *sql.DB
+    + Create(user: User): User
+    + Get(id: int): User
+    + Update(id: int, user: User): User
+    + Delete(id: int): error
+}
+
+class PasswordService {
+    + HashPassword(password: string): string
+    + VerifyPassword(hashed: string, password: string): bool
+}
+
+class AuthService {
+    - userRepo: UserRepository
+    + Authenticate(email: string, password: string): Token
+    + ValidateToken(token: string): Claims
+}
+
+class AuthorizationService {
+    - userRepo: UserRepository
+    + CheckPermission(userID: int, resource: string, action: string): bool
+    + GetUserRoles(userID: int): []Role
+}
+
+class User {
+    + ID: int
+    + Email: string
+    + PasswordHash: string
+    + CreatedAt: time.Time
+}
+
+class UserCreate {
+    + Email: string
+    + Password: string
+    + Name: string
+}
+
+class UserUpdate {
+    + Email: string
+    + Name: string
+}
+
+UserHandler --> UserRepository : uses
+UserHandler --> PasswordService : uses
+UserHandler --> AuthService : uses
+UserHandler --> AuthorizationService : uses
+UserHandler ..> UserCreate : uses
+UserHandler ..> UserUpdate : uses
+UserRepository --> User : manages
+AuthService --> UserRepository : uses
+AuthorizationService --> UserRepository : uses
+PasswordService ..> User : validates
+
+@enduml

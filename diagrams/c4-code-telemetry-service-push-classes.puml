@@ -1,0 +1,83 @@
+@startuml
+title Структура кода: Сервис телеметрии (Push модель)
+
+class TelemetryHandler {
+    - telemetryRepo: TelemetryRepository
+    - dataAggregator: DataAggregator
+    + ProcessTelemetryData(telemetry: TelemetryData): error
+    + GetTelemetry(deviceID: int, filters: TelemetryFilters): []TelemetryData
+    + StoreTelemetry(telemetry: TelemetryData): error
+}
+
+class TelemetryRepository {
+    - db: *sql.DB
+    + Create(telemetry: TelemetryData): TelemetryData
+    + Get(filters: TelemetryFilters): []TelemetryData
+    + Update(id: int, telemetry: TelemetryData): TelemetryData
+    + Delete(id: int): error
+}
+
+class EventSubscriber {
+    - queue: MessageQueue
+    - telemetryHandler: TelemetryHandler
+    + Subscribe(): error
+    + HandleTelemetryEvent(event: TelemetryEvent): error
+    + Stop(): error
+}
+
+class DataAggregator {
+    - telemetryRepo: TelemetryRepository
+    + Aggregate(telemetry: []TelemetryData, period: string): AggregatedData
+    + ProcessRealtime(telemetry: TelemetryData): error
+}
+
+class TelemetryData {
+    + ID: int
+    + DeviceID: int
+    + Value: float
+    + Unit: string
+    + MetricType: string
+    + Timestamp: time.Time
+    + Metadata: map[string]interface{}
+}
+
+class TelemetryFilters {
+    + DeviceID: int
+    + From: time.Time
+    + To: time.Time
+    + MetricType: string
+}
+
+class TelemetryEvent {
+    + DeviceID: int
+    + TelemetryData: TelemetryData
+    + Timestamp: time.Time
+}
+
+class AggregatedData {
+    + DeviceID: int
+    + Period: string
+    + Average: float
+    + Min: float
+    + Max: float
+}
+
+TelemetryHandler --> TelemetryRepository : uses
+TelemetryHandler --> DataAggregator : uses
+TelemetryHandler ..> TelemetryFilters : uses
+TelemetryHandler ..> TelemetryData : uses
+EventSubscriber --> TelemetryHandler : uses
+EventSubscriber ..> TelemetryEvent : processes
+EventSubscriber --> TelemetryData : processes
+TelemetryRepository --> TelemetryData : manages
+TelemetryRepository ..> TelemetryFilters : uses
+DataAggregator --> TelemetryRepository : uses
+DataAggregator ..> AggregatedData : returns
+
+note right of EventSubscriber
+  Подписывается на события
+  device.telemetry.received
+  из очереди сообщений
+end note
+
+@enduml

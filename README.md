@@ -196,6 +196,28 @@ Device Service управляет всеми типами устройств н�
 
 ![События между сервисом сценариев и сервисом устройств](diagrams/rendered_puml/c4-code-scenario-event.png)
 
+Диаграммы классов для тех же операций:
+
+[Структура кода — Сервис пользователей](diagrams/c4-code-user-service-classes.puml)
+
+![Структура кода — Сервис пользователей](diagrams/rendered_puml/c4-code-user-service-classes.png)
+
+[Структура кода — Сервис управления устройствами](diagrams/c4-code-device-service-classes.puml)
+
+![Структура кода — Сервис управления устройствами](diagrams/rendered_puml/c4-code-device-service-classes.png)
+
+[Структура кода — Сервис телеметрии (Pull модель)](diagrams/c4-code-telemetry-service-classes.puml)
+
+![Структура кода — Сервис телеметрии (Pull модель)](diagrams/rendered_puml/c4-code-telemetry-service-classes.png)
+
+[Структура кода — Сервис телеметрии (Push модель)](diagrams/c4-code-telemetry-service-push-classes.puml)
+
+![Структура кода — Сервис телеметрии (Push модель)](diagrams/rendered_puml/c4-code-telemetry-service-push-classes.png)
+
+[Структура кода — Сервис сценариев](diagrams/c4-code-scenario-service-classes.puml)
+
+![Структура кода — Сервис сценариев](diagrams/rendered_puml/c4-code-scenario-service-classes.png)
+
 # Задание 3. Разработка ER-диаграммы
 
 ER-диаграмма отражает ключевые сущности системы, их атрибуты и связи:
