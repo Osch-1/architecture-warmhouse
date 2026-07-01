@@ -1,0 +1,125 @@
+@startuml ER_Diagram
+!define ENTITY_COLOR #E1F5FF
+!define RELATION_COLOR #FFE1F5
+
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+title ER-диаграмма базы данных экосистемы "Тёплый дом"
+
+entity "User" as User {
+    * id : INTEGER <<PK>>
+    --
+    * email : VARCHAR(255)
+    * password_hash : VARCHAR(255)
+    * first_name : VARCHAR(100)
+    * last_name : VARCHAR(100)
+    * phone : VARCHAR(20)
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+}
+
+entity "House" as House {
+    * id : INTEGER <<PK>>
+    --
+    * user_id : INTEGER <<FK>>
+    * address : VARCHAR(255)
+    * city : VARCHAR(100)
+    * postal_code : VARCHAR(20)
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+}
+
+entity "DeviceType" as DeviceType {
+    * id : INTEGER <<PK>>
+    --
+    * name : VARCHAR(100)
+    * category : VARCHAR(50)
+    * protocol : VARCHAR(50)
+    * manufacturer : VARCHAR(100)
+    * description : TEXT
+    * created_at : TIMESTAMP
+}
+
+entity "Device" as Device {
+    * id : INTEGER <<PK>>
+    --
+    * house_id : INTEGER <<FK>>
+    * device_type_id : INTEGER <<FK>>
+    * serial_number : VARCHAR(100)
+    * name : VARCHAR(100)
+    * location : VARCHAR(100)
+    * status : VARCHAR(20)
+    * is_online : BOOLEAN
+    * configuration : JSONB
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+}
+
+entity "Module" as Module {
+    * id : INTEGER <<PK>>
+    --
+    * name : VARCHAR(100)
+    * description : TEXT
+    * category : VARCHAR(50)
+    * is_active : BOOLEAN
+    * created_at : TIMESTAMP
+}
+
+entity "DeviceModule" as DeviceModule {
+    * id : INTEGER <<PK>>
+    --
+    * device_id : INTEGER <<FK>>
+    * module_id : INTEGER <<FK>>
+    * is_enabled : BOOLEAN
+    * configuration : JSONB
+    * created_at : TIMESTAMP
+}
+
+entity "TelemetryData" as TelemetryData {
+    * id : INTEGER <<PK>>
+    --
+    * device_id : INTEGER <<FK>>
+    * value : FLOAT
+    * unit : VARCHAR(20)
+    * metric_type : VARCHAR(50)
+    * timestamp : TIMESTAMP
+    * metadata : JSONB
+}
+
+entity "Scenario" as Scenario {
+    * id : INTEGER <<PK>>
+    --
+    * user_id : INTEGER <<FK>>
+    * name : VARCHAR(100)
+    * description : TEXT
+    * is_active : BOOLEAN
+    * trigger_type : VARCHAR(50)
+    * trigger_config : JSONB
+    * actions : JSONB
+    * created_at : TIMESTAMP
+    * updated_at : TIMESTAMP
+}
+
+entity "ScenarioAction" as ScenarioAction {
+    * id : INTEGER <<PK>>
+    --
+    * scenario_id : INTEGER <<FK>>
+    * device_id : INTEGER <<FK>>
+    * action_type : VARCHAR(50)
+    * action_config : JSONB
+    * order : INTEGER
+}
+
+' Relationships
+User ||--o{ House : "owns"
+House ||--o{ Device : "contains"
+DeviceType ||--o{ Device : "has type"
+Device ||--o{ DeviceModule : "has"
+Module ||--o{ DeviceModule : "belongs to"
+Device ||--o{ TelemetryData : "generates"
+User ||--o{ Scenario : "creates"
+Scenario ||--o{ ScenarioAction : "contains"
+Device ||--o{ ScenarioAction : "executes"
+
+@enduml

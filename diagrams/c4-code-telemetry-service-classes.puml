@@ -1,0 +1,97 @@
+@startuml
+title Структура кода: Сервис телеметрии (Pull модель)
+
+class TelemetryHandler {
+    - telemetryRepo: TelemetryRepository
+    - deviceClient: DeviceServiceClient
+    - deviceTelemetryClient: DeviceTelemetryClient
+    - dataAggregator: DataAggregator
+    + GetTelemetry(filters: TelemetryFilters): []TelemetryData
+    + PullTelemetryFromDevices(): error
+}
+
+class TelemetryRepository {
+    - db: *sql.DB
+    + Create(telemetry: TelemetryData): TelemetryData
+    + Get(filters: TelemetryFilters): []TelemetryData
+    + Update(id: int, telemetry: TelemetryData): TelemetryData
+    + Delete(id: int): error
+}
+
+class DeviceServiceClient {
+    - apiURL: string
+    + GetDevices(): []Device
+    + GetDevice(id: int): Device
+}
+
+class DeviceTelemetryClient {
+    + RequestTelemetry(device: Device): TelemetryData
+    + RequestTelemetryBatch(devices: []Device): []TelemetryData
+}
+
+class DataAggregator {
+    - telemetryRepo: TelemetryRepository
+    + Aggregate(telemetry: []TelemetryData, period: string): AggregatedData
+    + CalculateStatistics(telemetry: []TelemetryData): Statistics
+}
+
+class BackgroundWorker {
+    - telemetryHandler: TelemetryHandler
+    + Start(): error
+    + Stop(): error
+    + CollectTelemetry(): error
+}
+
+class TelemetryData {
+    + ID: int
+    + DeviceID: int
+    + Value: float
+    + Unit: string
+    + MetricType: string
+    + Timestamp: time.Time
+    + Metadata: map[string]interface{}
+}
+
+class TelemetryFilters {
+    + DeviceID: int
+    + From: time.Time
+    + To: time.Time
+    + MetricType: string
+}
+
+class AggregatedData {
+    + DeviceID: int
+    + Period: string
+    + Average: float
+    + Min: float
+    + Max: float
+}
+
+class Statistics {
+    + Count: int
+    + Average: float
+    + Min: float
+    + Max: float
+}
+
+class Device {
+    + ID: int
+    + SerialNumber: string
+}
+
+TelemetryHandler --> TelemetryRepository : uses
+TelemetryHandler --> DeviceServiceClient : uses
+TelemetryHandler --> DeviceTelemetryClient : uses
+TelemetryHandler --> DataAggregator : uses
+TelemetryHandler ..> TelemetryFilters : uses
+TelemetryRepository --> TelemetryData : manages
+TelemetryRepository ..> TelemetryFilters : uses
+DataAggregator --> TelemetryRepository : uses
+DataAggregator ..> AggregatedData : returns
+DataAggregator ..> Statistics : returns
+BackgroundWorker --> TelemetryHandler : uses
+DeviceTelemetryClient ..> TelemetryData : receives
+DeviceTelemetryClient ..> Device : uses
+DeviceServiceClient ..> Device : returns
+
+@enduml

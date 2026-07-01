@@ -1,0 +1,34 @@
+@startuml
+title Последовательность операций: Создание пользователя
+
+actor User
+participant "Web App" as WebApp
+participant "API Gateway" as Gateway
+participant "User Service" as UserService
+database "User DB" as UserDB
+
+User -> WebApp: Регистрируется
+WebApp -> Gateway: POST /api/v1/users
+activate Gateway
+Gateway -> UserService: POST /users
+activate UserService
+
+UserService -> UserService: Валидация данных
+UserService -> UserDB: INSERT INTO users
+activate UserDB
+UserDB --> UserService: User created
+deactivate UserDB
+
+UserService -> UserService: Хеширование пароля
+UserService -> UserDB: UPDATE users SET password_hash
+activate UserDB
+UserDB --> UserService: Updated
+deactivate UserDB
+
+UserService --> Gateway: 201 Created {user_id, email}
+deactivate UserService
+Gateway --> WebApp: 201 Created
+deactivate Gateway
+WebApp --> User: Пользователь создан
+
+@enduml

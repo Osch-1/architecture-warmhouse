@@ -1,0 +1,99 @@
+@startuml
+title Последовательность операций: Сбор телеметрии (Push модель)
+
+participant "Device" as IoTDevice
+participant "Device Service" as DeviceService
+participant "Message Queue" as Queue
+participant "Telemetry Service" as Telemetry
+database "Telemetry DB" as TelemetryDB
+
+alt HTTP протокол
+    IoTDevice -> DeviceService: POST /telemetry (HTTP)
+    activate DeviceService
+    
+    DeviceService -> DeviceService: Валидация данных
+    DeviceService -> DeviceService: Проверка авторизации устройства
+    
+    alt Данные валидны
+        DeviceService -> Queue: Publish event: device.telemetry.received
+        activate Queue
+        Queue -> Telemetry: Event notification
+        activate Telemetry
+        
+        Telemetry -> Telemetry: Обработка данных
+        Telemetry -> TelemetryDB: INSERT INTO telemetry_data
+        activate TelemetryDB
+        TelemetryDB --> Telemetry: Data stored
+        deactivate TelemetryDB
+        
+        Telemetry -> Telemetry: Агрегация данных (если нужно)
+        deactivate Telemetry
+        deactivate Queue
+        
+        DeviceService --> IoTDevice: 200 OK
+    else Ошибка валидации
+        DeviceService --> IoTDevice: 400 Bad Request
+    end
+    
+    deactivate DeviceService
+else MQTT протокол
+    IoTDevice -> DeviceService: Publish telemetry (MQTT)
+    activate DeviceService
+    
+    DeviceService -> DeviceService: Валидация данных
+    DeviceService -> DeviceService: Проверка авторизации устройства
+    
+    alt Данные валидны
+        DeviceService -> Queue: Publish event: device.telemetry.received
+        activate Queue
+        Queue -> Telemetry: Event notification
+        activate Telemetry
+        
+        Telemetry -> Telemetry: Обработка данных
+        Telemetry -> TelemetryDB: INSERT INTO telemetry_data
+        activate TelemetryDB
+        TelemetryDB --> Telemetry: Data stored
+        deactivate TelemetryDB
+        
+        Telemetry -> Telemetry: Агрегация данных (если нужно)
+        deactivate Telemetry
+        deactivate Queue
+        
+        DeviceService -> IoTDevice: ACK (MQTT)
+    else Ошибка валидации
+        DeviceService -> IoTDevice: NACK (MQTT)
+    end
+    
+    deactivate DeviceService
+else Другие протоколы (Zigbee, CoAP и т.д.)
+    IoTDevice -> DeviceService: Отправка телеметрии (различные протоколы)
+    activate DeviceService
+    
+    DeviceService -> DeviceService: Валидация данных
+    DeviceService -> DeviceService: Проверка авторизации устройства
+    
+    alt Данные валидны
+        DeviceService -> Queue: Publish event: device.telemetry.received
+        activate Queue
+        Queue -> Telemetry: Event notification
+        activate Telemetry
+        
+        Telemetry -> Telemetry: Обработка данных
+        Telemetry -> TelemetryDB: INSERT INTO telemetry_data
+        activate TelemetryDB
+        TelemetryDB --> Telemetry: Data stored
+        deactivate TelemetryDB
+        
+        Telemetry -> Telemetry: Агрегация данных (если нужно)
+        deactivate Telemetry
+        deactivate Queue
+        
+        DeviceService --> IoTDevice: Подтверждение (протокол-специфичное)
+    else Ошибка валидации
+        DeviceService --> IoTDevice: Ошибка (протокол-специфичное)
+    end
+    
+    deactivate DeviceService
+end
+
+@enduml

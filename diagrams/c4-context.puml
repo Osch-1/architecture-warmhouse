@@ -1,0 +1,17 @@
+@startuml C4_Context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Контекстная диаграмма системы "Тёплый дом" (As-Is)
+
+Person(user, "Пользователь", "Владелец умного дома")
+System(smart_home_monolith, "Монолитное приложение Smart Home", "Go-приложение для мониторинга температуры и работы с датчиками")
+SystemDb(postgres, "PostgreSQL", "База данных для хранения информации о датчиках")
+System_Ext(temperature_sensor, "Датчик температуры", "Внешний датчик, измеряющий температуру в доме")
+
+Rel(user, smart_home_monolith, "Просматривает температуру", "HTTPS")
+Rel(smart_home_monolith, postgres, "Читает и записывает данные", "SQL")
+Rel(smart_home_monolith, temperature_sensor, "Запрашивает данные о температуре", "HTTP")
+
+@enduml

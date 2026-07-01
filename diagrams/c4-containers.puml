@@ -1,0 +1,60 @@
+@startuml C4_Containers
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма контейнеров системы "Тёплый дом" (To-Be)
+
+Person(user, "Пользователь", "Владелец умного дома")
+
+System_Boundary(smart_home_system, "Экосистема умного дома") {
+    Container(web_app, "Веб-приложение", "React/Angular", "Frontend для управления умным домом")
+    Container(api_gateway, "API Gateway", "Kong/Nginx", "Единая точка входа для всех API запросов")
+    
+    Container(device_service, "Сервис управления устройствами", "Go", "Управление всеми устройствами (отопление, освещение, ворота, камеры), их регистрация, конфигурация и команды")
+    Container(telemetry_service, "Сервис телеметрии", "Go", "Сбор и хранение данных с датчиков")
+    Container(user_service, "Сервис пользователей", "Go", "Управление пользователями и авторизация")
+    Container(scenario_service, "Сервис сценариев", "Go", "Управление автоматическими сценариями")
+    
+    ContainerDb(device_db, "База данных устройств", "PostgreSQL", "Хранит информацию об устройствах")
+    ContainerDb(telemetry_db, "База данных телеметрии", "PostgreSQL", "Хранит данные телеметрии")
+    ContainerDb(user_db, "База данных пользователей", "PostgreSQL", "Хранит информацию о пользователях")
+    
+    ContainerQueue(message_queue, "Очередь сообщений", "RabbitMQ/Kafka", "Асинхронное взаимодействие между сервисами")
+}
+
+System_Ext(external_devices, "Внешние устройства", "IoT устройства партнеров")
+System_Ext(partner_api, "API партнеров", "API производителей устройств")
+
+Rel(user, web_app, "Использует", "HTTPS")
+Rel(web_app, api_gateway, "Отправляет запросы", "HTTPS")
+Rel(api_gateway, device_service, "Маршрутизирует запросы", "HTTP/gRPC")
+Rel(api_gateway, telemetry_service, "Маршрутизирует запросы (получение данных)", "HTTP/gRPC")
+Rel(api_gateway, user_service, "Маршрутизирует запросы", "HTTP/gRPC")
+Rel(api_gateway, scenario_service, "Маршрутизирует запросы", "HTTP/gRPC")
+
+Rel(device_service, device_db, "Читает и записывает", "SQL")
+Rel(telemetry_service, telemetry_db, "Читает и записывает", "SQL")
+Rel(user_service, user_db, "Читает и записывает", "SQL")
+
+' Устройства подключаются через API Gateway для регистрации и push телеметрии (HTTP)
+Rel(external_devices, api_gateway, "Регистрируется и отправляет телеметрию (Push HTTP)", "HTTPS")
+Rel(api_gateway, device_service, "Маршрутизирует запросы от устройств", "HTTP/gRPC")
+
+' Push модель телеметрии: устройства -> api_gateway -> device_service -> очередь -> telemetry_service
+Rel(device_service, message_queue, "Публикует события телеметрии", "AMQP")
+Rel(message_queue, telemetry_service, "События телеметрии (Push)", "AMQP")
+
+' Push модель через MQTT: устройства могут подключаться напрямую к MQTT брокеру (внутри Device Service)
+Rel(external_devices, device_service, "Отправляет телеметрию (Push MQTT)", "MQTT")
+
+' Pull модель телеметрии: telemetry_service запрашивает данные напрямую у устройств асинхронно в фоне (минуя API Gateway)
+Rel(telemetry_service, external_devices, "Запрашивает телеметрию (Pull, асинхронно)", "HTTP/MQTT")
+Rel(telemetry_service, device_service, "Получает информацию об устройствах", "HTTP/gRPC")
+
+Rel(scenario_service, message_queue, "Подписывается на события", "AMQP")
+Rel(device_service, message_queue, "Публикует события устройств", "AMQP")
+
+Rel(device_service, partner_api, "Получает информацию об устройствах", "HTTPS")
+
+@enduml

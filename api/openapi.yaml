@@ -1,0 +1,471 @@
+openapi: 3.0.3
+info:
+  title: Smart Home Ecosystem API
+  description: |
+    API для экосистемы умного дома "Тёплый дом". 
+    Предоставляет эндпоинты для управления устройствами, отоплением, освещением, воротами и получения телеметрии.
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@warmhouse.ru
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Локальный сервер разработки
+
+tags:
+  - name: Devices
+    description: Управление устройствами
+  - name: Telemetry
+    description: Получение телеметрии
+  - name: Users
+    description: Управление пользователями
+
+paths:
+  /devices:
+    get:
+      tags:
+        - Devices
+      summary: Получить список всех устройств
+      description: Возвращает список всех устройств пользователя
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  devices:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Device'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    
+    post:
+      tags:
+        - Devices
+      summary: Создать новое устройство
+      description: Регистрирует новое устройство в системе
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCreate'
+      responses:
+        '201':
+          description: Устройство успешно создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /devices/{deviceId}:
+    get:
+      tags:
+        - Devices
+      summary: Получить информацию об устройстве
+      description: Возвращает детальную информацию об устройстве по его ID
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID устройства
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    
+    put:
+      tags:
+        - Devices
+      summary: Обновить устройство
+      description: Обновляет информацию об устройстве
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceUpdate'
+      responses:
+        '200':
+          description: Устройство успешно обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /devices/{deviceId}/command:
+    post:
+      tags:
+        - Devices
+      summary: Отправить команду устройству
+      description: |
+        Отправляет команду управления устройству. 
+        
+        **Управление отоплением:**
+        Для управления отоплением используются устройства типа "термостат" или "реле отопления". 
+        Эти устройства управляют системой отопления в доме (котел, радиаторы, теплый пол и т.д.). 
+        Команды:
+        - `set_temperature` - установить целевую температуру (параметр `temperature` в градусах Цельсия)
+        - `turn_on` - включить отопление
+        - `turn_off` - выключить отопление
+        
+        **Управление освещением:**
+        Для управления освещением используются устройства типа "умная лампа" или "выключатель".
+        Команды:
+        - `turn_on` - включить свет
+        - `turn_off` - выключить свет
+        - `set_brightness` - установить яркость (параметр `brightness` от 0 до 100)
+        
+        **Управление воротами:**
+        Для управления воротами используются устройства типа "контроллер ворот".
+        Команды:
+        - `open` - открыть ворота
+        - `close` - закрыть ворота
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCommand'
+      responses:
+        '200':
+          description: Команда успешно отправлена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Command sent successfully"
+                  command_id:
+                    type: string
+                    example: "cmd-12345"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /users:
+    post:
+      tags:
+        - Users
+      summary: Создать нового пользователя
+      description: Регистрирует нового пользователя в системе
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: Пользователь успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /telemetry/devices/{deviceId}:
+    get:
+      tags:
+        - Telemetry
+      summary: Получить телеметрию устройства
+      description: Возвращает последние данные телеметрии для указанного устройства
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID устройства
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+            maximum: 1000
+          description: Количество записей для возврата
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Начальная дата для фильтрации
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Конечная дата для фильтрации
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  device_id:
+                    type: integer
+                  telemetry:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TelemetryData'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  schemas:
+    Device:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        house_id:
+          type: integer
+          example: 1
+        device_type_id:
+          type: integer
+          example: 1
+        serial_number:
+          type: string
+          example: "SN-12345"
+        name:
+          type: string
+          example: "Термостат гостиная"
+        location:
+          type: string
+          example: "Living Room"
+        status:
+          type: string
+          enum: [active, inactive, error]
+          example: "active"
+        is_online:
+          type: boolean
+          example: true
+        configuration:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    
+    DeviceCreate:
+      type: object
+      required:
+        - house_id
+        - device_type_id
+        - serial_number
+        - name
+      properties:
+        house_id:
+          type: integer
+          example: 1
+        device_type_id:
+          type: integer
+          example: 1
+        serial_number:
+          type: string
+          example: "SN-12345"
+        name:
+          type: string
+          example: "Термостат гостиная"
+        location:
+          type: string
+          example: "Living Room"
+        configuration:
+          type: object
+          additionalProperties: true
+    
+    DeviceUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Термостат гостиная"
+        location:
+          type: string
+          example: "Living Room"
+        status:
+          type: string
+          enum: [active, inactive, error]
+        configuration:
+          type: object
+          additionalProperties: true
+    
+    DeviceCommand:
+      type: object
+      required:
+        - command
+      properties:
+        command:
+          type: string
+          description: Тип команды (turn_on, turn_off, set_temperature, set_brightness, open, close и т.д.)
+          example: "set_temperature"
+        parameters:
+          type: object
+          description: Параметры команды, зависят от типа команды
+          additionalProperties: true
+          example:
+            temperature: 22.5
+            mode: "auto"
+          properties:
+            temperature:
+              type: number
+              format: float
+              description: Целевая температура (для команд управления отоплением)
+              example: 22.5
+            brightness:
+              type: integer
+              description: Яркость (0-100, для команд управления освещением)
+              example: 80
+            mode:
+              type: string
+              description: Режим работы (auto, manual и т.д.)
+              example: "auto"
+    
+    TelemetryData:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        device_id:
+          type: integer
+          example: 1
+        value:
+          type: number
+          format: float
+          example: 22.5
+        unit:
+          type: string
+          example: "°C"
+        metric_type:
+          type: string
+          example: "temperature"
+        timestamp:
+          type: string
+          format: date-time
+        metadata:
+          type: object
+          additionalProperties: true
+    
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: "user123"
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    
+    UserCreate:
+      type: object
+      required:
+        - username
+        - email
+      properties:
+        username:
+          type: string
+          example: "user123"
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        password:
+          type: string
+          format: password
+          example: "securePassword123"
+
+  responses:
+    BadRequest:
+      description: Неверный запрос
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Invalid request parameters"
+    
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Resource not found"
+    
+    InternalServerError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Internal server error"

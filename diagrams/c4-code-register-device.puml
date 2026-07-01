@@ -1,0 +1,43 @@
+@startuml
+title Последовательность операций: Регистрация устройства
+
+actor User
+participant "Web App" as WebApp
+participant "API Gateway" as Gateway
+participant "Device Service" as DeviceService
+database "Device DB" as DeviceDB
+participant "Message Queue" as Queue
+participant "Telemetry Service" as Telemetry
+
+User -> WebApp: Регистрирует устройство
+WebApp -> Gateway: POST /api/v1/devices
+activate Gateway
+Gateway -> DeviceService: POST /devices
+activate DeviceService
+
+DeviceService -> DeviceService: Валидация данных
+DeviceService -> DeviceDB: SELECT device_type WHERE serial_number
+activate DeviceDB
+DeviceDB --> DeviceService: Device type info
+deactivate DeviceDB
+
+DeviceService -> DeviceDB: INSERT INTO devices
+activate DeviceDB
+DeviceDB --> DeviceService: Device created {device_id}
+deactivate DeviceDB
+
+DeviceService -> Queue: Publish event: device.registered
+activate Queue
+Queue -> Telemetry: Event notification
+activate Telemetry
+Telemetry -> Telemetry: Subscribe to device telemetry
+deactivate Telemetry
+deactivate Queue
+
+DeviceService --> Gateway: 201 Created {device_id, ...}
+deactivate DeviceService
+Gateway --> WebApp: 201 Created
+deactivate Gateway
+WebApp --> User: Устройство зарегистрировано
+
+@enduml

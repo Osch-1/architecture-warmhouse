@@ -1,0 +1,30 @@
+@startuml C4_Components_Device
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма компонентов сервиса управления устройствами
+
+Container_Boundary(device_service, "Сервис управления устройствами") {
+    Component(api, "REST API", "Gin Framework", "Обработка HTTP запросов")
+    Component(device_handler, "Device Handler", "Go", "Обработка бизнес-логики устройств")
+    Component(device_repository, "Device Repository", "Go", "Работа с базой данных устройств")
+    Component(device_manager, "Device Manager", "Go", "Управление состоянием устройств")
+    Component(protocol_adapter, "Protocol Adapter", "Go", "Адаптация протоколов устройств (MQTT, HTTP, Zigbee)")
+    Component(event_publisher, "Event Publisher", "Go", "Публикация событий в очередь сообщений")
+}
+
+ContainerDb(device_db, "База данных устройств", "PostgreSQL")
+ContainerQueue(message_queue, "Очередь сообщений", "RabbitMQ")
+System_Ext(external_device, "Внешнее устройство", "IoT устройство")
+
+Rel(api, device_handler, "Использует")
+Rel(device_handler, device_repository, "Использует")
+Rel(device_handler, device_manager, "Использует")
+Rel(device_handler, protocol_adapter, "Использует")
+Rel(device_handler, event_publisher, "Использует")
+Rel(device_repository, device_db, "Читает и записывает", "SQL")
+Rel(event_publisher, message_queue, "Публикует события", "AMQP")
+Rel(protocol_adapter, external_device, "Взаимодействует", "MQTT/HTTP")
+
+@enduml

@@ -1,0 +1,33 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Диаграмма компонентов сервиса телеметрии
+
+Container_Boundary(telemetry_service, "Сервис телеметрии") {
+    Component(api, "REST API", "Gin Framework", "Обработка HTTP запросов")
+    Component(telemetry_handler, "Telemetry Handler", "Go", "Обработка бизнес-логики телеметрии")
+    Component(telemetry_repository, "Telemetry Repository", "Go", "Работа с базой данных телеметрии")
+    Component(event_subscriber, "Event Subscriber", "Go", "Подписка на события телеметрии из очереди (Push модель)")
+    Component(data_aggregator, "Data Aggregator", "Go", "Агрегация и анализ данных телеметрии")
+    Component(device_client, "Device Service Client", "Go", "Клиент для получения информации об устройствах")
+    Component(device_telemetry_client, "Device Telemetry Client", "Go", "Клиент для запроса телеметрии у устройств (Pull модель)")
+}
+
+ContainerDb(telemetry_db, "База данных телеметрии", "PostgreSQL")
+ContainerQueue(message_queue, "Очередь сообщений", "RabbitMQ")
+System_Ext(device_service, "Сервис управления устройствами", "Микросервис")
+System_Ext(external_device, "Внешнее устройство", "IoT устройство")
+
+Rel(api, telemetry_handler, "Использует")
+Rel(telemetry_handler, telemetry_repository, "Использует")
+Rel(telemetry_handler, data_aggregator, "Использует")
+Rel(telemetry_handler, device_client, "Использует")
+Rel(telemetry_handler, device_telemetry_client, "Использует")
+Rel(telemetry_repository, telemetry_db, "Читает и записывает", "SQL")
+Rel(event_subscriber, message_queue, "Подписывается на события", "AMQP")
+Rel(event_subscriber, telemetry_handler, "Передает события")
+Rel(device_client, device_service, "Вызывает API", "HTTP/gRPC")
+Rel(device_telemetry_client, external_device, "Запрашивает телеметрию", "HTTP/MQTT")
+@enduml
